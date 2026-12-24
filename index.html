@@ -862,6 +862,10 @@ async function initApp() {
 }
 
 function showApp(user) {
+  promoteChenJinFa();
+  // Refresh user object after promotion
+  const refreshed = getCurrentUser();
+  if (refreshed) user = refreshed;
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appView').style.display = 'block';
   document.getElementById('userName').textContent = user.realName || user.name;
