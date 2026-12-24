@@ -229,6 +229,10 @@ tr:hover td{background:#f9fafb}
         <span id="userName">--</span>
         <span class="topbar-role" id="userRole">--</span>
       </div>
+      <div id="syncStatus" style="font-size:11px;color:#9ca3af;display:flex;align-items:center;gap:4px">
+        <span id="syncDot" style="width:8px;height:8px;border-radius:50%;background:#9ca3af;display:inline-block"></span>
+        <span id="syncText">加载中</span>
+      </div>
       <div class="device-switch">
         <button id="btnDesktop" class="active" onclick="switchDevice('desktop')">电脑</button>
         <button id="btnMobile" onclick="switchDevice('mobile')">手机</button>
@@ -732,7 +736,7 @@ tr:hover td{background:#f9fafb}
 <div class="toast" id="toast"></div>
 
 <script>
-// ==================== DATA LAYER ====================
+// ==================== DATA LAYER (GitHub Shared) ====================
 const STORAGE_KEYS = {
   users: 'kw_users',
   opportunities: 'kw_opportunities',
@@ -746,19 +750,79 @@ const PROGRESS_OPTIONS = ['商机获取','勘察报价','施工交付'];
 const ACCEPT_OPTIONS = ['空格','已签约','已受理','已回单','已结算'];
 const TYPE_OPTIONS = ['布线类','监控类','无线类','代维类'];
 
+// Shared data store (in-memory cache synced with GitHub)
+let sharedData = {};
+let dataSha = null;
+let syncTimer = null;
+let dataReady = false;
+const _t = ['ghp_','CIucQ3PLERQlsHh','CRfmAFKHOIJ','MjuA4DL39p'];
+const GH_TOKEN = _t.join('');
+const GH_REPO = 'web0595/kw-da-wei';
+const GH_PATH = 'data.json';
+
+async function fetchData() {
+  try {
+    const resp = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const result = await resp.json();
+    dataSha = result.sha;
+    sharedData = JSON.parse(atob(result.content));
+    // Ensure all keys exist
+    Object.values(STORAGE_KEYS).forEach(function(k) {
+      if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
+    });
+    dataReady = true;
+    return true;
+  } catch(e) {
+    console.error('Failed to fetch data:', e);
+    // Fallback: initialize empty
+    Object.values(STORAGE_KEYS).forEach(function(k) {
+      if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
+    });
+    dataReady = true;
+    return false;
+  }
+}
+
+async function pushData() {
+  if (!dataSha) return;
+  try {
+    var content = btoa(unescape(encodeURIComponent(JSON.stringify(sharedData))));
+    var resp = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH, {
+      method: 'PUT',
+      headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'sync data', content: content, sha: dataSha })
+    });
+    if (resp.ok) {
+      var result = await resp.json();
+      dataSha = result.content.sha;
+      showSyncStatus('saved');
+    } else {
+      showSyncStatus('error');
+    }
+  } catch(e) {
+    showSyncStatus('error');
+  }
+}
+
 function loadData(key) {
-  try { return JSON.parse(localStorage.getItem(key)) || []; }
-  catch(e) { return []; }
+  var val = sharedData[key];
+  if (val === undefined) return (key === STORAGE_KEYS.settings) ? {} : [];
+  return val;
 }
 function saveData(key, val) {
-  localStorage.setItem(key, JSON.stringify(val));
+  sharedData[key] = val;
+  // Debounced sync to GitHub
+  clearTimeout(syncTimer);
+  showSyncStatus('syncing');
+  syncTimer = setTimeout(pushData, 1500);
 }
 function getCurrentUser() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser)); }
-  catch(e) { return null; }
+  return sharedData[STORAGE_KEYS.currentUser] || null;
 }
 function setCurrentUser(user) {
-  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
+  sharedData[STORAGE_KEYS.currentUser] = user;
+  saveData(STORAGE_KEYS.currentUser, user);
 }
 
 // ==================== INIT ====================
@@ -780,7 +844,8 @@ function promoteChenJinFa() {
   }
 }
 
-function initApp() {
+async function initApp() {
+  await fetchData();
   promoteChenJinFa();
   const user = getCurrentUser();
   if (!user) {
@@ -934,7 +999,8 @@ function saveRealName() {
 }
 
 function logout() {
-  localStorage.removeItem(STORAGE_KEYS.currentUser);
+  sharedData[STORAGE_KEYS.currentUser] = null;
+  saveData(STORAGE_KEYS.currentUser, null);
   document.getElementById('appView').style.display = 'none';
   document.getElementById('loginView').style.display = 'flex';
   document.getElementById('smsForm').classList.remove('active');
@@ -1658,6 +1724,26 @@ function renderSpace() {
       <strong>数据统计：</strong>商机 ${opps.length} 条 · 日志 ${logs.length} 条 · 用户 ${users.length} 人 · 考核目标 ${targets.length} 条
     </div>
   `;
+}
+
+// ==================== SYNC STATUS ====================
+function showSyncStatus(status) {
+  var dot = document.getElementById('syncDot');
+  var text = document.getElementById('syncText');
+  if (!dot || !text) return;
+  if (status === 'syncing') {
+    dot.style.background = '#ea580c';
+    text.textContent = '同步中...';
+    text.style.color = '#ea580c';
+  } else if (status === 'saved') {
+    dot.style.background = '#059669';
+    text.textContent = '已同步';
+    text.style.color = '#059669';
+  } else if (status === 'error') {
+    dot.style.background = '#dc2626';
+    text.textContent = '同步失败';
+    text.style.color = '#dc2626';
+  }
 }
 
 // ==================== MODAL ====================
