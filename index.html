@@ -826,28 +826,23 @@ function setCurrentUser(user) {
 }
 
 // ==================== INIT ====================
-function promoteChenJinFa() {
+function promoteFirstUser() {
   let users = loadData(STORAGE_KEYS.users);
-  let changed = false;
-  users.forEach(u => {
-    if (u.realName === '陈进发' && u.role !== '管理员') {
-      u.role = '管理员';
-      changed = true;
+  if (users.length === 1 && users[0].role === '普通') {
+    users[0].role = '管理员';
+    saveData(STORAGE_KEYS.users, users);
+    const cur = getCurrentUser();
+    if (cur && cur.id === users[0].id) {
+      cur.role = '管理员';
+      setCurrentUser(cur);
     }
-  });
-  if (changed) saveData(STORAGE_KEYS.users, users);
-  // Also promote current user if it's 陈进发
-  const cur = getCurrentUser();
-  if (cur && cur.realName === '陈进发' && cur.role !== '管理员') {
-    cur.role = '管理员';
-    setCurrentUser(cur);
   }
 }
 
 async function initApp() {
   var ok = await fetchData();
   if (ok) showSyncStatus('saved');
-  promoteChenJinFa();
+  promoteFirstUser();
   const user = getCurrentUser();
   if (!user) {
     document.getElementById('loginView').style.display = 'flex';
@@ -863,10 +858,6 @@ async function initApp() {
 }
 
 function showApp(user) {
-  promoteChenJinFa();
-  // Refresh user object after promotion
-  const refreshed = getCurrentUser();
-  if (refreshed) user = refreshed;
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appView').style.display = 'block';
   document.getElementById('userName').textContent = user.realName || user.name;
