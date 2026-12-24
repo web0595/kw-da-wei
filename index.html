@@ -766,7 +766,7 @@ async function fetchData() {
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const result = await resp.json();
     dataSha = result.sha;
-    sharedData = JSON.parse(atob(result.content));
+    sharedData = JSON.parse(decodeURIComponent(escape(atob(result.content))));
     // Ensure all keys exist
     Object.values(STORAGE_KEYS).forEach(function(k) {
       if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
