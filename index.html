@@ -229,7 +229,7 @@ tr:hover td{background:#f9fafb}
         <span id="userName">--</span>
         <span class="topbar-role" id="userRole">--</span>
       </div>
-      <div id="syncStatus" style="font-size:11px;color:#9ca3af;display:flex;align-items:center;gap:4px">
+      <div id="syncStatus" style="font-size:11px;color:#9ca3af;display:flex;align-items:center;gap:4px;cursor:pointer" onclick="manualSync()" title="点击手动同步">
         <span id="syncDot" style="width:8px;height:8px;border-radius:50%;background:#9ca3af;display:inline-block"></span>
         <span id="syncText">加载中</span>
       </div>
@@ -798,36 +798,37 @@ async function fetchData() {
 }
 
 async function pushData() {
-  if (isSyncing) return; // Prevent concurrent writes
+  if (isSyncing) return;
   isSyncing = true;
   try {
-    // Retry up to 3 times on sha mismatch (409 conflict)
-    for (var attempt = 0; attempt < 3; attempt++) {
-      // Re-fetch to get latest sha
-      var resp = await fetch(GH_API);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      var result = await resp.json();
-      dataSha = result.sha;
-      // Merge: use our sharedData as the source of truth
-      var content = btoa(unescape(encodeURIComponent(JSON.stringify(sharedData))));
-      var putResp = await fetch(GH_API, {
-        method: 'PUT',
-        headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: 'sync data', content: content, sha: dataSha })
-      });
-      if (putResp.ok) {
-        var putResult = await putResp.json();
-        dataSha = putResult.content.sha;
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
-        showSyncStatus('saved');
-        return;
+    for (var attempt = 0; attempt < 5; attempt++) {
+      try {
+        var resp = await fetch(GH_API);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        var result = await resp.json();
+        dataSha = result.sha;
+        var content = btoa(unescape(encodeURIComponent(JSON.stringify(sharedData))));
+        var putResp = await fetch(GH_API, {
+          method: 'PUT',
+          headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'sync data', content: content, sha: dataSha })
+        });
+        if (putResp.ok) {
+          var putResult = await putResp.json();
+          dataSha = putResult.content.sha;
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
+          showSyncStatus('saved');
+          return;
+        }
+        if (putResp.status === 409) {
+          await new Promise(function(r) { setTimeout(r, 800 * (attempt + 1)); });
+          continue;
+        }
+        throw new Error('Push failed: ' + putResp.status);
+      } catch(e) {
+        if (attempt < 4) { await new Promise(function(r) { setTimeout(r, 800 * (attempt + 1)); }); continue; }
+        throw e;
       }
-      // 409 conflict → retry with fresh sha
-      if (putResp.status === 409 && attempt < 2) {
-        await new Promise(function(r) { setTimeout(r, 500); });
-        continue;
-      }
-      throw new Error('Push failed: ' + putResp.status);
     }
     showSyncStatus('error');
   } catch(e) {
@@ -836,6 +837,11 @@ async function pushData() {
   } finally {
     isSyncing = false;
   }
+}
+
+function manualSync() {
+  showSyncStatus('syncing');
+  pushData();
 }
 
 function loadData(key) {
