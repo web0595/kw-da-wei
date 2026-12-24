@@ -818,11 +818,11 @@ function saveData(key, val) {
   syncTimer = setTimeout(pushData, 1500);
 }
 function getCurrentUser() {
-  return sharedData[STORAGE_KEYS.currentUser] || null;
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser)); }
+  catch(e) { return null; }
 }
 function setCurrentUser(user) {
-  sharedData[STORAGE_KEYS.currentUser] = user;
-  saveData(STORAGE_KEYS.currentUser, user);
+  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
 }
 
 // ==================== INIT ====================
@@ -995,8 +995,7 @@ function saveRealName() {
 }
 
 function logout() {
-  sharedData[STORAGE_KEYS.currentUser] = null;
-  saveData(STORAGE_KEYS.currentUser, null);
+  localStorage.removeItem(STORAGE_KEYS.currentUser);
   document.getElementById('appView').style.display = 'none';
   document.getElementById('loginView').style.display = 'flex';
   document.getElementById('smsForm').classList.remove('active');
