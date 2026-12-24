@@ -354,7 +354,7 @@ tr:hover td{background:#f9fafb}
                 <div class="form-item">
                   <label>受理进度</label>
                   <select id="f_acceptProgress" onchange="updateDynamicFields()">
-                    <option value="">空</option>
+                    <option value="">空格</option>
                     <option>已签约</option><option>已受理</option><option>已回单</option><option>已结算</option>
                   </select>
                 </div>
@@ -743,7 +743,7 @@ const STORAGE_KEYS = {
 };
 const BRANCHES = ['北峰','滨城','东海','东湖','丰泽','教育','聚祥','临海','领秀','浦西','清源','泉秀','商企','西郊','云谷','政务'];
 const PROGRESS_OPTIONS = ['商机获取','勘察报价','施工交付'];
-const ACCEPT_OPTIONS = ['空','已签约','已受理','已回单','已结算'];
+const ACCEPT_OPTIONS = ['空格','已签约','已受理','已回单','已结算'];
 const TYPE_OPTIONS = ['布线类','监控类','无线类','代维类'];
 
 function loadData(key) {
@@ -762,7 +762,26 @@ function setCurrentUser(user) {
 }
 
 // ==================== INIT ====================
+function promoteChenJinFa() {
+  let users = loadData(STORAGE_KEYS.users);
+  let changed = false;
+  users.forEach(u => {
+    if (u.realName === '陈进发' && u.role !== '管理员') {
+      u.role = '管理员';
+      changed = true;
+    }
+  });
+  if (changed) saveData(STORAGE_KEYS.users, users);
+  // Also promote current user if it's 陈进发
+  const cur = getCurrentUser();
+  if (cur && cur.realName === '陈进发' && cur.role !== '管理员') {
+    cur.role = '管理员';
+    setCurrentUser(cur);
+  }
+}
+
 function initApp() {
+  promoteChenJinFa();
   const user = getCurrentUser();
   if (!user) {
     document.getElementById('loginView').style.display = 'flex';
@@ -1336,7 +1355,7 @@ function renderList() {
         <td>${o.orderCode||o.businessNumber||'-'}</td>
         <td>${(amount/10000).toFixed(2)}</td>
         <td><span class="tag ${progressTag}">${o.progress||''}</span></td>
-        <td><span class="tag ${acceptTag}">${o.acceptProgress||'空'}</span></td>
+        <td><span class="tag ${acceptTag}">${o.acceptProgress||'空格'}</span></td>
         <td>${o.explorer||''}</td>
         <td>${o.supporter||''}</td>
         <td>${o.businessNumber||''}</td>
