@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>丰泽客网代维商机管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#2563eb;--primary-d:#1d4ed8;--green:#059669;--green-l:#10b981;--orange:#ea580c;--red:#dc2626;--bg:#f0f2f5;--card:#fff;--border:#e5e7eb;--text:#374151;--text-l:#6b7280;--text-ll:#9ca3af;--sidebar-w:220px;--topbar-h:56px}
+body{font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+/* Login */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+.login-card{background:#fff;border-radius:12px;padding:40px;width:400px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-card h1{text-align:center;font-size:22px;margin-bottom:8px;color:#1f2937}
+.login-card .sub{text-align:center;color:var(--text-l);font-size:13px;margin-bottom:30px}
+.login-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:none;border-radius:8px;font-size:15px;cursor:pointer;color:#fff;margin-bottom:12px;transition:opacity .2s}
+.login-btn:hover{opacity:.88}
+.login-btn.wechat{background:#07c160}
+.login-btn.sms{background:var(--primary)}
+.login-divider{text-align:center;color:var(--text-ll);font-size:12px;margin:16px 0;position:relative}
+.login-divider::before,.login-divider::after{content:"";position:absolute;top:50%;width:35%;height:1px;background:var(--border)}
+.login-divider::before{left:0}.login-divider::after{right:0}
+.sms-form{display:none}
+.sms-form.active{display:block}
+.sms-form input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;margin-bottom:10px}
+.sms-row{display:flex;gap:8px}
+.sms-row input{flex:1}
+.sms-row button{white-space:nowrap;padding:0 16px;background:var(--primary);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px}
+.sms-row button:disabled{opacity:.5;cursor:not-allowed}
+/* Topbar */
+.topbar{height:var(--topbar-h);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;box-shadow:0 1px 4px rgba(0,0,0,.06);position:sticky;top:0;z-index:100}
+.topbar .logo{font-size:17px;font-weight:700;color:#1f2937;white-space:nowrap}
+.topbar .logo span{color:var(--primary)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.topbar-user{display:flex;align-items:center;gap:8px;font-size:13px}
+.topbar-role{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.role-admin{background:#fef3c7;color:#92400e}
+.role-cto{background:#dbeafe;color:#1e40af}
+.role-normal{background:#f3f4f6;color:#4b5563}
+.device-switch{display:flex;gap:4px}
+.device-switch button{padding:4px 10px;border:1px solid var(--border);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;color:var(--text-l)}
+.device-switch button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.logout-btn{padding:4px 12px;border:1px solid var(--border);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;color:var(--text-l)}
+.logout-btn:hover{color:var(--red);border-color:var(--red)}
+/* Layout */
+.layout{display:flex;min-height:calc(100vh - var(--topbar-h))}
+.sidebar{width:var(--sidebar-w);background:#fff;border-right:1px solid var(--border);padding:12px 0;flex-shrink:0}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;color:var(--text-l);font-size:14px;border-left:3px solid transparent;transition:all .15s}
+.sidebar-item:hover{background:#f9fafb;color:var(--text)}
+.sidebar-item.active{background:#eff6ff;color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.sidebar-item svg{width:18px;height:18px;flex-shrink:0}
+.content{flex:1;padding:20px;overflow-x:auto}
+/* Cards */
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px;overflow:hidden}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:16px;font-weight:600}
+.card-body{padding:20px}
+/* Dashboard */
+.dash-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.dash-stat{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.dash-stat .label{font-size:12px;color:var(--text-l);margin-bottom:6px}
+.dash-stat .value{font-size:26px;font-weight:700;color:#1f2937}
+.dash-stat .value.green{color:var(--green)}
+.dash-stat .value.blue{color:var(--primary)}
+.dash-stat .value.orange{color:var(--orange)}
+.dash-stat .sub{font-size:11px;color:var(--text-ll);margin-top:4px}
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8fafc;color:var(--text-l);font-weight:600;text-align:left;padding:10px 12px;border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+tr:hover td{background:#f9fafb}
+.table-wrap{overflow-x:auto;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.table-wrap table{min-width:800px}
+/* Filter bar */
+.filter-bar{background:#fff;border-radius:8px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.filter-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.filter-item{display:flex;flex-direction:column;gap:4px}
+.filter-item label{font-size:12px;color:var(--text-l)}
+.filter-item select,.filter-item input{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;min-width:120px}
+.filter-actions{display:flex;gap:8px;margin-left:auto}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:6px;cursor:pointer;font-size:13px;transition:opacity .15s;white-space:nowrap}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-gray{background:#6b7280;color:#fff}
+.btn-outline{background:#fff;border:1px solid var(--border);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-icon{padding:5px 8px;font-size:12px}
+/* Form */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.form-item{display:flex;flex-direction:column;gap:5px}
+.form-item.full{grid-column:1/-1}
+.form-item label{font-size:13px;color:var(--text);font-weight:500}
+.form-item label .req{color:var(--red);margin-left:2px}
+.form-item input,.form-item select,.form-item textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit}
+.form-item input:focus,.form-item select:focus,.form-item textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.1)}
+.form-item textarea{resize:vertical;min-height:60px}
+.form-item .hint{font-size:11px;color:var(--text-ll)}
+.form-actions{display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.file-upload{border:2px dashed var(--border);border-radius:6px;padding:16px;text-align:center;cursor:pointer;color:var(--text-l);font-size:13px;transition:border-color .2s}
+.file-upload:hover{border-color:var(--primary);color:var(--primary)}
+.file-upload input{display:none}
+.file-list{margin-top:8px}
+.file-list .file-item{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#f9fafb;border-radius:4px;margin-bottom:4px;font-size:12px}
+.file-list .file-item .del{color:var(--red);cursor:pointer}
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:#fff;border-radius:10px;width:90%;max-width:700px;max-height:85vh;display:flex;flex-direction:column}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:17px;font-weight:600}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-l);line-height:1}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+/* Toast */
+.toast{position:fixed;top:70px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:14px;z-index:300;opacity:0;transform:translateX(20px);transition:all .3s}
+.toast.show{opacity:1;transform:translateX(0)}
+.toast.success{background:var(--green)}
+.toast.error{background:var(--red)}
+.toast.info{background:var(--primary)}
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px}
+.pagination button{padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:4px;cursor:pointer;font-size:13px}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pagination .info{font-size:13px;color:var(--text-l);margin:0 8px}
+/* Log */
+.log-table td{font-size:12px}
+.log-table .field-name{font-weight:600;color:var(--primary)}
+.log-table .old-val{color:var(--red);text-decoration:line-through}
+.log-table .new-val{color:var(--green)}
+/* Space */
+.space-item{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}
+.space-item:last-child{border:none}
+.space-item .icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.space-item .info{flex:1}
+.space-item .info .name{font-size:14px;font-weight:600;margin-bottom:2px}
+.space-item .info .desc{font-size:12px;color:var(--text-l)}
+.space-item .stat{text-align:right}
+.space-item .stat .num{font-size:18px;font-weight:700}
+.space-item .stat .unit{font-size:12px;color:var(--text-l)}
+.space-bar{height:6px;border-radius:3px;background:var(--border);margin-top:6px;overflow:hidden}
+.space-bar .fill{height:100%;border-radius:3px;transition:width .3s}
+/* User mgmt */
+.user-card{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+.user-card .left{display:flex;align-items:center;gap:12px}
+.user-card .avatar{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.user-card .info .name{font-size:14px;font-weight:600}
+.user-card .info .meta{font-size:12px;color:var(--text-l)}
+/* Responsive */
+.device-mobile .sidebar{display:none}
+.device-mobile .mobile-nav{display:flex!important}
+.device-mobile .content{padding:12px}
+.device-mobile .filter-row{flex-direction:column;align-items:stretch}
+.device-mobile .filter-item{width:100%}
+.device-mobile .filter-item select,.device-mobile .filter-item input{width:100%}
+.device-mobile .filter-actions{margin-left:0;margin-top:8px}
+.device-mobile .form-grid{grid-template-columns:1fr}
+.device-mobile .dash-summary{grid-template-columns:1fr 1fr}
+.device-mobile .topbar .logo{font-size:14px}
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;width:100%;background:#fff;border-top:1px solid var(--border);z-index:99;padding:6px 0}
+.mobile-nav-item{flex:1;text-align:center;padding:8px 0;font-size:11px;color:var(--text-l);cursor:pointer}
+.mobile-nav-item.active{color:var(--primary)}
+.mobile-nav-item svg{width:20px;height:20px;display:block;margin:0 auto 2px}
+.device-mobile .layout{padding-bottom:50px}
+/* Hide views */
+.view{display:none}
+.view.active{display:block}
+/* Misc */
+.empty{text-align:center;padding:40px;color:var(--text-ll);font-size:14px}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.tag-blue{background:#dbeafe;color:#1e40af}
+.tag-green{background:#d1fae5;color:#065f46}
+.tag-orange{background:#fed7aa;color:#9a3412}
+.tag-gray{background:#f3f4f6;color:#4b5563}
+.tag-red{background:#fee2e2;color:#991b1b}
+.checkbox-cell{text-align:center}
+.row-actions{display:flex;gap:4px}
+.action-btn{padding:3px 8px;border:none;border-radius:4px;cursor:pointer;font-size:11px;color:#fff}
+.action-btn.edit{background:var(--primary)}
+.action-btn.del{background:var(--red)}
+.action-btn.log{background:var(--orange)}
+.section-title{font-size:15px;font-weight:600;margin:20px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.section-title:first-child{margin-top:0}
+.dyn-field{background:#fffbeb;border-left:3px solid var(--orange);padding:12px 16px;margin:8px 0;border-radius:0 6px 6px 0}
+.dyn-field-title{font-size:12px;color:var(--orange);font-weight:600;margin-bottom:10px}
+.close-reason-box{background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:12px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <h1>丰泽客网代维商机管理系统</h1>
+    <p class="sub">请选择登录方式</p>
+    <button class="login-btn wechat" onclick="loginWeChat()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 8.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM12 2C6.48 2 2 5.58 2 10c0 2.52 1.48 4.78 3.77 6.28L5 20l3.66-1.8C9.71 18.58 10.92 19 12 19c5.52 0 10-3.58 10-8s-4.48-9-10-9z"/></svg>
+      微信登录
+    </button>
+    <div class="login-divider">或</div>
+    <div class="sms-form" id="smsForm">
+      <div class="sms-row">
+        <input type="text" id="smsPhone" placeholder="请输入手机号" maxlength="11">
+        <button id="smsSendBtn" onclick="sendSMS()">获取验证码</button>
+      </div>
+      <div class="sms-row">
+        <input type="text" id="smsCode" placeholder="请输入验证码" maxlength="6">
+        <button class="login-btn sms" style="margin:0;width:100%" onclick="loginSMS()">短信登录</button>
+      </div>
+    </div>
+    <button class="login-btn sms" id="smsToggle" onclick="toggleSMS()" style="background:var(--primary)">
+      短信验证登录
+    </button>
+    <p style="text-align:center;font-size:11px;color:var(--text-ll);margin-top:16px">首次登录需设置实名信息</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="appView" style="display:none">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo">丰泽<span>客网代维</span>商机管理系统</div>
+    <div class="topbar-right">
+      <div class="topbar-user">
+        <span id="userName">--</span>
+        <span class="topbar-role" id="userRole">--</span>
+      </div>
+      <div class="device-switch">
+        <button id="btnDesktop" class="active" onclick="switchDevice('desktop')">电脑</button>
+        <button id="btnMobile" onclick="switchDevice('mobile')">手机</button>
+      </div>
+      <button class="logout-btn" onclick="logout()">退出</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-item active" data-view="dashboard" onclick="switchView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        考核看板
+      </div>
+      <div class="sidebar-item" data-view="entry" onclick="switchView('entry')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        商机录入
+      </div>
+      <div class="sidebar-item" data-view="list" onclick="switchView('list')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        商机清单
+      </div>
+      <div class="sidebar-item" data-view="permissions" onclick="switchView('permissions')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>
+        权限管理
+      </div>
+      <div class="sidebar-item" data-view="space" onclick="switchView('space')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        空间管理
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Dashboard View -->
+      <div id="view-dashboard" class="view active">
+        <div class="dash-summary" id="dashSummary"></div>
+        <div class="card">
+          <div class="card-header">
+            <h3>分局考核指标看板</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:13px;color:var(--text-l)">月份范围：</label>
+              <select id="quarterStart" onchange="renderDashboard()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+              <span style="color:var(--text-l)">至</span>
+              <select id="quarterEnd" onchange="renderDashboard()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="dashTable">
+              <thead>
+                <tr>
+                  <th>分局/团队</th>
+                  <th>月度考核目标值</th>
+                  <th>月度完成值</th>
+                  <th>完成进度%</th>
+                  <th>排名</th>
+                  <th>季度考核目标值</th>
+                  <th>季度完成值</th>
+                  <th>完成进度%</th>
+                  <th>排名</th>
+                  <th>在途单</th>
+                  <th>商机数</th>
+                  <th>商机金额</th>
+                </tr>
+              </thead>
+              <tbody id="dashBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry View -->
+      <div id="view-entry" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3 id="entryTitle">商机录入</h3>
+          </div>
+          <div class="card-body">
+            <form id="entryForm" onsubmit="return false">
+              <input type="hidden" id="entryId">
+              <div class="section-title">基本信息</div>
+              <div class="form-grid">
+                <div class="form-item">
+                  <label>分局/团队<span class="req">*</span></label>
+                  <select id="f_branch" required>
+                    <option value="">请选择</option>
+                    <option>北峰</option><option>滨城</option><option>东海</option><option>东湖</option>
+                    <option>丰泽</option><option>教育</option><option>聚祥</option><option>临海</option>
+                    <option>领秀</option><option>浦西</option><option>清源</option><option>泉秀</option>
+                    <option>商企</option><option>西郊</option><option>云谷</option><option>政务</option>
+                  </select>
+                </div>
+                <div class="form-item">
+                  <label>客户名称<span class="req">*</span></label>
+                  <input type="text" id="f_customerName" required>
+                </div>
+                <div class="form-item full">
+                  <label>商机内容<span class="req">*</span></label>
+                  <textarea id="f_content" required></textarea>
+                </div>
+                <div class="form-item">
+                  <label>商机预计金额（元）</label>
+                  <input type="number" id="f_amount" step="0.01" min="0">
+                </div>
+                <div class="form-item">
+                  <label>商机进度<span class="req">*</span></label>
+                  <select id="f_progress" required onchange="updateDynamicFields()">
+                    <option value="">请选择</option>
+                    <option>商机获取</option><option>勘察报价</option><option>施工交付</option>
+                  </select>
+                </div>
+                <div class="form-item">
+                  <label>受理进度</label>
+                  <select id="f_acceptProgress" onchange="updateDynamicFields()">
+                    <option value="">空</option>
+                    <option>已签约</option><option>已受理</option><option>已回单</option><option>已结算</option>
+                  </select>
+                </div>
+                <div class="form-item">
+                  <label>商机挖掘人员<span class="req">*</span></label>
+                  <input type="text" id="f_explorer" required>
+                </div>
+                <div class="form-item">
+                  <label>商机支撑人员</label>
+                  <input type="text" id="f_supporter">
+                </div>
+                <div class="form-item">
+                  <label>商机类型<span class="req">*</span></label>
+                  <select id="f_type" required>
+                    <option value="">请选择</option>
+                    <option>布线类</option><option>监控类</option><option>无线类</option><option>代维类</option>
+                  </select>
+                </div>
+                <div class="form-item">
+                  <label>业务号码</label>
+                  <input type="text" id="f_businessNumber">
+                </div>
+                <div class="form-item">
+                  <label>订单编码</label>
+                  <input type="text" id="f_orderCode">
+                </div>
+                <div class="form-item">
+                  <label>备注</label>
+                  <input type="text" id="f_remark">
+                </div>
+                <div class="form-item full">
+                  <label>现场图片</label>
+                  <div class="file-upload" onclick="document.getElementById('f_siteImage').click()">
+                    点击上传现场图片
+                    <input type="file" id="f_siteImage" accept="image/*" onchange="handleFileSelect(this,'siteImage')">
+                  </div>
+                  <div class="file-list" id="siteImageList"></div>
+                </div>
+                <div class="form-item full">
+                  <label>是否关闭</label>
+                  <select id="f_isClosed" onchange="updateDynamicFields()">
+                    <option value="否">否</option>
+                    <option value="是">是</option>
+                  </select>
+                </div>
+                <div class="form-item full" id="closeReasonBox" style="display:none">
+                  <label>关闭原因<span class="req">*</span></label>
+                  <textarea id="f_closeReason" placeholder="请说明关闭原因"></textarea>
+                </div>
+              </div>
+
+              <!-- Dynamic fields: 勘察报价/施工交付 -->
+              <div id="dynProgressFields" style="display:none">
+                <div class="section-title">方案及报价（商机进度为勘察报价/施工交付时必填）</div>
+                <div class="form-grid">
+                  <div class="form-item full">
+                    <label>方案及报价<span class="req">*</span></label>
+                    <div class="file-upload" onclick="document.getElementById('f_planQuotation').click()">
+                      点击上传方案及报价文件
+                      <input type="file" id="f_planQuotation" onchange="handleFileSelect(this,'planQuotation')">
+                    </div>
+                    <div class="file-list" id="planQuotationList"></div>
+                  </div>
+                  <div class="form-item">
+                    <label>售前支撑人员<span class="req">*</span></label>
+                    <input type="text" id="f_preSalesSupporter" required>
+                  </div>
+                  <div class="form-item full">
+                    <label>分成方案<span class="req">*</span></label>
+                    <textarea id="f_sharePlan" required></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic fields: 已结算 -->
+              <div id="dynSettleFields" style="display:none">
+                <div class="section-title">结算信息（受理进度为已结算时必填）</div>
+                <div class="form-grid">
+                  <div class="form-item">
+                    <label>合同编号<span class="req">*</span></label>
+                    <input type="text" id="f_contractNumber" required>
+                  </div>
+                  <div class="form-item">
+                    <label>可分配金额（元）<span class="req">*</span></label>
+                    <input type="number" id="f_distributableAmount" step="0.01" min="0" required>
+                  </div>
+                  <div class="form-item full">
+                    <label>分配详情<span class="req">*</span></label>
+                    <textarea id="f_distributionDetail" required></textarea>
+                  </div>
+                  <div class="form-item full">
+                    <label>签名确认<span class="req">*</span></label>
+                    <div class="file-upload" onclick="document.getElementById('f_signatureConfirm').click()">
+                      点击上传签名确认文件
+                      <input type="file" id="f_signatureConfirm" accept="image/*,.pdf" onchange="handleFileSelect(this,'signatureConfirm')">
+                    </div>
+                    <div class="file-list" id="signatureConfirmList"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 竣工验收材料 (conditionally required) -->
+              <div class="form-item full" id="acceptanceMaterialItem" style="display:none">
+                <label>竣工验收材料<span class="req" id="acceptanceRequired">*</span></label>
+                <div class="file-upload" onclick="document.getElementById('f_acceptanceMaterial').click()">
+                  点击上传竣工验收材料
+                  <input type="file" id="f_acceptanceMaterial" multiple onchange="handleFileSelect(this,'acceptanceMaterial')">
+                </div>
+                <div class="file-list" id="acceptanceMaterialList"></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary" onclick="saveOpportunity()">保存商机</button>
+                <button type="button" class="btn btn-outline" onclick="resetForm()">重置</button>
+                <button type="button" class="btn btn-gray" onclick="switchView('list')">返回清单</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- List View -->
+      <div id="view-list" class="view">
+        <div class="filter-bar">
+          <div class="filter-row">
+            <div class="filter-item">
+              <label>归属分局</label>
+              <select id="filter_branch" onchange="renderList()"><option value="">所有</option></select>
+            </div>
+            <div class="filter-item">
+              <label>客户名称</label>
+              <input type="text" id="filter_customerName" oninput="renderList()" placeholder="输入客户名称">
+            </div>
+            <div class="filter-item">
+              <label>商机进度</label>
+              <select id="filter_progress" onchange="renderList()">
+                <option value="">所有</option><option>商机获取</option><option>勘察报价</option><option>施工交付</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>成单进度</label>
+              <select id="filter_acceptProgress" onchange="renderList()">
+                <option value="">所有</option><option>已签约</option><option>已受理</option><option>已回单</option><option>已结算</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>商机负责人</label>
+              <input type="text" id="filter_explorer" oninput="renderList()" placeholder="输入负责人">
+            </div>
+            <div class="filter-item">
+              <label>业务号码</label>
+              <input type="text" id="filter_businessNumber" oninput="renderList()" placeholder="输入业务号码">
+            </div>
+            <div class="filter-item">
+              <label>是否关闭</label>
+              <select id="filter_isClosed" onchange="renderList()">
+                <option value="否">否</option><option value="是">是</option><option value="">所有</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>订单编码</label>
+              <input type="text" id="filter_orderCode" oninput="renderList()" placeholder="输入订单编码">
+            </div>
+            <div class="filter-item">
+              <label>商机类型</label>
+              <select id="filter_type" onchange="renderList()">
+                <option value="">所有</option><option>布线类</option><option>监控类</option><option>无线类</option><option>代维类</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-green" onclick="renderList()">搜索</button>
+              <button class="btn btn-orange" onclick="resetFilters()">重置</button>
+              <button class="btn btn-primary" onclick="switchView('entry');resetForm()">添加</button>
+              <button class="btn btn-orange" onclick="exportOpportunities()">导出</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table id="listTable">
+              <thead>
+                <tr>
+                  <th style="width:30px"><input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)"></th>
+                  <th>操作</th>
+                  <th>归属分局</th>
+                  <th>客户名称</th>
+                  <th>商机内容</th>
+                  <th>推进情况</th>
+                  <th>商机金额(万元)</th>
+                  <th>商机进度</th>
+                  <th>成单进度</th>
+                  <th>商机负责人</th>
+                  <th>商机支撑人员</th>
+                  <th>业务号码</th>
+                  <th>商机类型</th>
+                  <th>附件名称</th>
+                  <th>是否关闭</th>
+                  <th>最后更新时间</th>
+                </tr>
+              </thead>
+              <tbody id="listBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+
+      <!-- Permissions View -->
+      <div id="view-permissions" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3>人员清单</h3>
+            <button class="btn btn-primary btn-sm" onclick="showAddUserModal()">添加人员</button>
+          </div>
+          <div class="card-body" id="userList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>考核目标设置</h3>
+          </div>
+          <div class="card-body">
+            <div class="form-grid" style="margin-bottom:16px">
+              <div class="form-item">
+                <label>分局/团队<span class="req">*</span></label>
+                <select id="target_branch"></select>
+              </div>
+              <div class="form-item">
+                <label>月度考核目标值（元）<span class="req">*</span></label>
+                <input type="number" id="target_monthly" step="0.01" min="0">
+              </div>
+              <div class="form-item">
+                <label>季度考核目标值（元）<span class="req">*</span></label>
+                <input type="number" id="target_quarterly" step="0.01" min="0">
+              </div>
+              <div class="form-item">
+                <label>月份范围<span class="req">*</span></label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <select id="target_quarterStart" style="flex:1">
+                    <option value="">起始月</option>
+                    <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                    <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                    <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                    <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+                  </select>
+                  <span style="color:var(--text-l)">至</span>
+                  <select id="target_quarterEnd" style="flex:1">
+                    <option value="">结束月</option>
+                    <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                    <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                    <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                    <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveTarget()">保存目标</button>
+            <table style="margin-top:16px">
+              <thead><tr><th>分局/团队</th><th>月度目标</th><th>季度目标</th><th>季度范围</th><th>操作</th></tr></thead>
+              <tbody id="targetBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Space View -->
+      <div id="view-space" class="view">
+        <div class="card">
+          <div class="card-header"><h3>空间管理</h3></div>
+          <div class="card-body" id="spaceContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Nav -->
+  <div class="mobile-nav" id="mobileNav">
+    <div class="mobile-nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      看板
+    </div>
+    <div class="mobile-nav-item" data-view="entry" onclick="switchView('entry')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      录入
+    </div>
+    <div class="mobile-nav-item" data-view="list" onclick="switchView('list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      清单
+    </div>
+    <div class="mobile-nav-item" data-view="permissions" onclick="switchView('permissions')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>
+      权限
+    </div>
+    <div class="mobile-nav-item" data-view="space" onclick="switchView('space')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      空间
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Log -->
+<div class="modal-overlay" id="logModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h3>商机修改日志</h3>
+      <button class="modal-close" onclick="closeModal('logModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="logBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('logModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add User -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h3>添加人员</h3>
+      <button class="modal-close" onclick="closeModal('userModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-item">
+          <label>姓名<span class="req">*</span></label>
+          <input type="text" id="newUserName" required>
+        </div>
+        <div class="form-item">
+          <label>手机号<span class="req">*</span></label>
+          <input type="text" id="newUserPhone" maxlength="11" required>
+        </div>
+        <div class="form-item">
+          <label>角色<span class="req">*</span></label>
+          <select id="newUserRole">
+            <option value="普通">普通</option>
+            <option value="CTO">CTO</option>
+            <option value="管理员">管理员</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>实名<span class="req">*</span></label>
+          <input type="text" id="newUserRealName" required>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('userModal')">取消</button>
+      <button class="btn btn-primary" onclick="addUser()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Real Name Setup -->
+<div class="modal-overlay" id="realNameModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h3>设置实名信息</h3>
+      <button class="modal-close" onclick="closeModal('realNameModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px;color:var(--text-l);font-size:13px">首次登录需设置个人实名信息，用于权限管理。</p>
+      <div class="form-grid">
+        <div class="form-item">
+          <label>真实姓名<span class="req">*</span></label>
+          <input type="text" id="setupRealName" required>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveRealName()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== DATA LAYER ====================
+const STORAGE_KEYS = {
+  users: 'kw_users',
+  opportunities: 'kw_opportunities',
+  logs: 'kw_logs',
+  targets: 'kw_targets',
+  settings: 'kw_settings',
+  currentUser: 'kw_currentUser'
+};
+const BRANCHES = ['北峰','滨城','东海','东湖','丰泽','教育','聚祥','临海','领秀','浦西','清源','泉秀','商企','西郊','云谷','政务'];
+const PROGRESS_OPTIONS = ['商机获取','勘察报价','施工交付'];
+const ACCEPT_OPTIONS = ['空','已签约','已受理','已回单','已结算'];
+const TYPE_OPTIONS = ['布线类','监控类','无线类','代维类'];
+
+function loadData(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch(e) { return []; }
+}
+function saveData(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+function getCurrentUser() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser)); }
+  catch(e) { return null; }
+}
+function setCurrentUser(user) {
+  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
+}
+
+// ==================== INIT ====================
+function initApp() {
+  const user = getCurrentUser();
+  if (!user) {
+    document.getElementById('loginView').style.display = 'flex';
+    document.getElementById('appView').style.display = 'none';
+  } else {
+    showApp(user);
+  }
+  // Init filter dropdowns
+  initFilters();
+  // Init target branch dropdown
+  const targetBranch = document.getElementById('target_branch');
+  targetBranch.innerHTML = '<option value="">请选择</option>' + BRANCHES.map(b=>`<option>${b}</option>`).join('');
+}
+
+function showApp(user) {
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('appView').style.display = 'block';
+  document.getElementById('userName').textContent = user.realName || user.name;
+  const roleEl = document.getElementById('userRole');
+  roleEl.textContent = user.role;
+  roleEl.className = 'topbar-role role-' + (user.role === '管理员' ? 'admin' : user.role === 'CTO' ? 'cto' : 'normal');
+  // Hide permissions module for non-admin
+  const isAdmin = user.role === '管理员';
+  document.querySelectorAll('[data-view="permissions"]').forEach(el => {
+    el.style.display = isAdmin ? '' : 'none';
+  });
+  // If currently on permissions view but not admin, switch to dashboard
+  if (!isAdmin && document.getElementById('view-permissions').classList.contains('active')) {
+    switchView('dashboard');
+  } else {
+    switchView('dashboard');
+  }
+  renderDashboard();
+  renderList();
+  if (isAdmin) { renderUsers(); renderTargets(); }
+  renderSpace();
+}
+
+// ==================== LOGIN ====================
+function loginWeChat() {
+  // Simulate WeChat login - use stable simulated openID so same WeChat user maps to same account
+  let users = loadData(STORAGE_KEYS.users);
+  const wxId = 'wx_openid_default';
+  let wxUser = users.find(u => u.wechatId === wxId);
+  if (!wxUser) {
+    wxUser = {
+      id: 'u_' + Date.now(),
+      name: '微信用户' + Math.floor(Math.random()*1000),
+      phone: '',
+      wechatId: wxId,
+      role: '普通',
+      realName: '',
+      joinTime: new Date().toISOString(),
+      wxNick: '微信用户' + Math.floor(Math.random()*1000)
+    };
+    users.push(wxUser);
+    saveData(STORAGE_KEYS.users, users);
+  }
+  // Check if real name is set
+  if (!wxUser.realName) {
+    showModal('realNameModal');
+    document.getElementById('setupRealName').dataset.userId = wxUser.id;
+    return;
+  }
+  setCurrentUser(wxUser);
+  showApp(wxUser);
+  showToast('微信登录成功', 'success');
+}
+
+function toggleSMS() {
+  const form = document.getElementById('smsForm');
+  const btn = document.getElementById('smsToggle');
+  if (form.classList.contains('active')) {
+    form.classList.remove('active');
+    btn.textContent = '短信验证登录';
+    btn.style.display = 'block';
+  } else {
+    form.classList.add('active');
+    btn.style.display = 'none';
+  }
+}
+
+let smsTimer = null;
+function sendSMS() {
+  const phone = document.getElementById('smsPhone').value.trim();
+  if (!phone || phone.length !== 11) {
+    showToast('请输入正确的手机号', 'error');
+    return;
+  }
+  const btn = document.getElementById('smsSendBtn');
+  btn.disabled = true;
+  let count = 60;
+  btn.textContent = count + 's';
+  smsTimer = setInterval(() => {
+    count--;
+    btn.textContent = count + 's';
+    if (count <= 0) {
+      clearInterval(smsTimer);
+      btn.disabled = false;
+      btn.textContent = '获取验证码';
+    }
+  }, 1000);
+  showToast('验证码已发送（模拟：123456）', 'info');
+}
+
+function loginSMS() {
+  const phone = document.getElementById('smsPhone').value.trim();
+  const code = document.getElementById('smsCode').value.trim();
+  if (!phone || phone.length !== 11) { showToast('请输入正确的手机号', 'error'); return; }
+  if (!code || code.length !== 6) { showToast('请输入6位验证码', 'error'); return; }
+  let users = loadData(STORAGE_KEYS.users);
+  let user = users.find(u => u.phone === phone);
+  if (!user) {
+    user = {
+      id: 'u_' + Date.now(),
+      name: '用户' + phone.slice(-4),
+      phone: phone,
+      wechatId: '',
+      role: '普通',
+      realName: '',
+      joinTime: new Date().toISOString()
+    };
+    users.push(user);
+    saveData(STORAGE_KEYS.users, users);
+  }
+  if (!user.realName) {
+    showModal('realNameModal');
+    document.getElementById('setupRealName').dataset.userId = user.id;
+    return;
+  }
+  setCurrentUser(user);
+  showApp(user);
+  showToast('登录成功', 'success');
+}
+
+function saveRealName() {
+  const realName = document.getElementById('setupRealName').value.trim();
+  if (!realName) { showToast('请输入真实姓名', 'error'); return; }
+  const userId = document.getElementById('setupRealName').dataset.userId;
+  let users = loadData(STORAGE_KEYS.users);
+  const user = users.find(u => u.id === userId);
+  if (user) {
+    user.realName = realName;
+    saveData(STORAGE_KEYS.users, users);
+    setCurrentUser(user);
+    closeModal('realNameModal');
+    showApp(user);
+    showToast('实名设置成功', 'success');
+  }
+}
+
+function logout() {
+  localStorage.removeItem(STORAGE_KEYS.currentUser);
+  document.getElementById('appView').style.display = 'none';
+  document.getElementById('loginView').style.display = 'flex';
+  document.getElementById('smsForm').classList.remove('active');
+  document.getElementById('smsToggle').style.display = 'block';
+  document.getElementById('smsPhone').value = '';
+  document.getElementById('smsCode').value = '';
+}
+
+// ==================== VIEW SWITCHING ====================
+function switchView(viewName) {
+  // Block non-admin from accessing permissions view
+  const user = getCurrentUser();
+  if (viewName === 'permissions' && user && user.role !== '管理员') {
+    showToast('只有管理员可以访问权限管理', 'error');
+    return;
+  }
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + viewName).classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => {
+    if (s.dataset.view === viewName) s.classList.add('active');
+  });
+  document.querySelectorAll('.mobile-nav-item').forEach(s => {
+    if (s.dataset.view === viewName) s.classList.add('active');
+    else s.classList.remove('active');
+  });
+  if (viewName === 'dashboard') renderDashboard();
+  if (viewName === 'list') renderList();
+  if (viewName === 'permissions') { renderUsers(); renderTargets(); }
+  if (viewName === 'space') renderSpace();
+}
+
+function switchDevice(device) {
+  document.body.classList.remove('device-desktop','device-mobile');
+  document.body.classList.add('device-' + device);
+  document.getElementById('btnDesktop').classList.toggle('active', device === 'desktop');
+  document.getElementById('btnMobile').classList.toggle('active', device === 'mobile');
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const opps = loadData(STORAGE_KEYS.opportunities);
+  const targets = loadData(STORAGE_KEYS.targets);
+  const qs = parseInt(document.getElementById('quarterStart').value) || 1;
+  const qe = parseInt(document.getElementById('quarterEnd').value) || 12;
+  const now = new Date();
+  const curMonth = now.getMonth() + 1;
+  const curYear = now.getFullYear();
+
+  // Summary cards - count ALL opportunities
+  const allOpps = opps;
+  const totalAmount = allOpps.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+  const settled = opps.filter(o => o.acceptProgress === '已结算');
+  const settledAmount = settled.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+  const inTransit = opps.filter(o => o.acceptProgress === '已受理' && new Date(o.updatedAt).getMonth()+1 === curMonth && new Date(o.updatedAt).getFullYear() === curYear);
+  const inTransitAmount = inTransit.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+
+  document.getElementById('dashSummary').innerHTML = `
+    <div class="dash-stat"><div class="label">商机总数</div><div class="value blue">${allOpps.length}</div><div class="sub">金额 ${totalAmount.toFixed(2)} 元</div></div>
+    <div class="dash-stat"><div class="label">已结算</div><div class="value green">${settled.length}</div><div class="sub">金额 ${settledAmount.toFixed(2)} 元</div></div>
+    <div class="dash-stat"><div class="label">在途单（当月已受理）</div><div class="value orange">${inTransit.length}</div><div class="sub">金额 ${inTransitAmount.toFixed(2)} 元</div></div>
+    <div class="dash-stat"><div class="label">总商机金额</div><div class="value">${totalAmount.toFixed(2)}</div><div class="sub">全部商机累计（元）</div></div>
+  `;
+
+  // Table
+  const rows = BRANCHES.map(branch => {
+    const branchOpps = opps.filter(o => o.branch === branch);
+    // Monthly completion: acceptProgress = 已回单 in current month
+    const monthlyDone = branchOpps.filter(o => o.acceptProgress === '已回单' &&
+      new Date(o.updatedAt).getMonth()+1 === curMonth && new Date(o.updatedAt).getFullYear() === curYear);
+    const monthlyDoneAmt = monthlyDone.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+    // Quarterly completion: acceptProgress = 已回单 in quarter range
+    const quarterlyDone = branchOpps.filter(o => o.acceptProgress === '已回单' &&
+      new Date(o.updatedAt).getMonth()+1 >= qs && new Date(o.updatedAt).getMonth()+1 <= qe &&
+      new Date(o.updatedAt).getFullYear() === curYear);
+    const quarterlyDoneAmt = quarterlyDone.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+    // In-transit: acceptProgress = 已受理 in current month
+    const inTransitBranch = branchOpps.filter(o => o.acceptProgress === '已受理' &&
+      new Date(o.updatedAt).getMonth()+1 === curMonth && new Date(o.updatedAt).getFullYear() === curYear);
+    const inTransitAmt = inTransitBranch.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+    // Opportunity count: acceptProgress empty or 已签约
+    const oppCount = branchOpps.filter(o => o.acceptProgress === '' || o.acceptProgress === '已签约');
+    const oppAmt = oppCount.reduce((s,o) => s + (parseFloat(o.amount)||0), 0);
+
+    const target = targets.find(t => t.branch === branch && parseInt(t.quarterStart) === qs && parseInt(t.quarterEnd) === qe);
+    const monthlyTarget = target ? parseFloat(target.monthlyTarget) : 0;
+    const quarterlyTarget = target ? parseFloat(target.quarterlyTarget) : 0;
+    const monthlyPct = monthlyTarget > 0 ? (monthlyDoneAmt / monthlyTarget * 100).toFixed(1) : '0.0';
+    const quarterlyPct = quarterlyTarget > 0 ? (quarterlyDoneAmt / quarterlyTarget * 100).toFixed(1) : '0.0';
+
+    return { branch, monthlyTarget, monthlyDoneAmt, monthlyPct, quarterlyTarget, quarterlyDoneAmt, quarterlyPct,
+             inTransitAmt, oppCount: oppCount.length, oppAmt };
+  });
+
+  // Rank
+  const monthlyRank = [...rows].sort((a,b) => parseFloat(b.monthlyPct) - parseFloat(a.monthlyPct));
+  const quarterlyRank = [...rows].sort((a,b) => parseFloat(b.quarterlyPct) - parseFloat(a.quarterlyPct));
+  const monthlyRankMap = {}; monthlyRank.forEach((r,i) => monthlyRankMap[r.branch] = i+1);
+  const quarterlyRankMap = {}; quarterlyRank.forEach((r,i) => quarterlyRankMap[r.branch] = i+1);
+
+  document.getElementById('dashBody').innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${r.branch}</strong></td>
+      <td>${r.monthlyTarget > 0 ? '¥' + r.monthlyTarget.toFixed(2) : '-'}</td>
+      <td>¥${r.monthlyDoneAmt.toFixed(2)}</td>
+      <td><span class="tag ${parseFloat(r.monthlyPct)>=100?'tag-green':parseFloat(r.monthlyPct)>=50?'tag-orange':'tag-red'}">${r.monthlyPct}%</span></td>
+      <td>${monthlyRankMap[r.branch]}</td>
+      <td>${r.quarterlyTarget > 0 ? '¥' + r.quarterlyTarget.toFixed(2) : '-'}</td>
+      <td>¥${r.quarterlyDoneAmt.toFixed(2)}</td>
+      <td><span class="tag ${parseFloat(r.quarterlyPct)>=100?'tag-green':parseFloat(r.quarterlyPct)>=50?'tag-orange':'tag-red'}">${r.quarterlyPct}%</span></td>
+      <td>${quarterlyRankMap[r.branch]}</td>
+      <td>¥${r.inTransitAmt.toFixed(2)}</td>
+      <td>${r.oppCount}</td>
+      <td>¥${r.oppAmt.toFixed(2)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="12" class="empty">暂无数据</td></tr>';
+}
+
+// ==================== ENTRY FORM ====================
+let entryFiles = { siteImage: [], planQuotation: [], acceptanceMaterial: [], signatureConfirm: [] };
+
+function resetForm() {
+  document.getElementById('entryForm').reset();
+  document.getElementById('entryId').value = '';
+  document.getElementById('entryTitle').textContent = '商机录入';
+  entryFiles = { siteImage: [], planQuotation: [], acceptanceMaterial: [], signatureConfirm: [] };
+  ['siteImageList','planQuotationList','acceptanceMaterialList','signatureConfirmList'].forEach(id => {
+    document.getElementById(id).innerHTML = '';
+  });
+  document.getElementById('dynProgressFields').style.display = 'none';
+  document.getElementById('dynSettleFields').style.display = 'none';
+  document.getElementById('acceptanceMaterialItem').style.display = 'none';
+  document.getElementById('closeReasonBox').style.display = 'none';
+}
+
+function updateDynamicFields() {
+  const progress = document.getElementById('f_progress').value;
+  const acceptProgress = document.getElementById('f_acceptProgress').value;
+  const isClosed = document.getElementById('f_isClosed').value;
+  const user = getCurrentUser();
+
+  // When acceptProgress is 已回单 or 已结算, progress must be 施工交付
+  if (acceptProgress === '已回单' || acceptProgress === '已结算') {
+    if (progress !== '施工交付') {
+      document.getElementById('f_progress').value = '施工交付';
+      showToast('受理进度为已回单/已结算时，商机进度只能为施工交付', 'info');
+    }
+  }
+  const curProgress = document.getElementById('f_progress').value;
+
+  // Progress fields
+  document.getElementById('dynProgressFields').style.display = (curProgress === '勘察报价' || curProgress === '施工交付') ? 'block' : 'none';
+
+  // Settle fields
+  document.getElementById('dynSettleFields').style.display = (acceptProgress === '已结算') ? 'block' : 'none';
+
+  // Acceptance material required
+  const accItem = document.getElementById('acceptanceMaterialItem');
+  if (acceptProgress === '已受理' || acceptProgress === '已回单' || acceptProgress === '已结算') {
+    accItem.style.display = 'block';
+  } else {
+    accItem.style.display = 'none';
+  }
+
+  // Close reason
+  document.getElementById('closeReasonBox').style.display = (isClosed === '是') ? 'block' : 'none';
+
+  // Check permission for closing
+  if (isClosed === '是' && user && user.role !== '管理员') {
+    showToast('只有管理员有权限关闭商机', 'error');
+    document.getElementById('f_isClosed').value = '否';
+    document.getElementById('closeReasonBox').style.display = 'none';
+  }
+}
+
+function handleFileSelect(input, field) {
+  const files = Array.from(input.files);
+  const fileList = document.getElementById(field + 'List');
+  files.forEach(file => {
+    const fileId = field + '_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+    entryFiles[field].push({ id: fileId, name: file.name, size: file.size, type: file.type });
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.innerHTML = `<span>${file.name} (${(file.size/1024).toFixed(1)}KB)</span><span class="del" onclick="removeFile('${field}','${fileId}')">删除</span>`;
+    fileList.appendChild(div);
+  });
+  input.value = '';
+}
+
+function removeFile(field, fileId) {
+  entryFiles[field] = entryFiles[field].filter(f => f.id !== fileId);
+  renderFileList(field);
+}
+
+function renderFileList(field) {
+  const fileList = document.getElementById(field + 'List');
+  fileList.innerHTML = entryFiles[field].map(f =>
+    `<div class="file-item"><span>${f.name} (${(f.size/1024).toFixed(1)}KB)</span><span class="del" onclick="removeFile('${field}','${f.id}')">删除</span></div>`
+  ).join('');
+}
+
+function saveOpportunity() {
+  const user = getCurrentUser();
+  if (!user) { showToast('请先登录', 'error'); return; }
+
+  const id = document.getElementById('entryId').value;
+  const oldOpp = id ? loadData(STORAGE_KEYS.opportunities).find(o => o.id === id) : null;
+
+  // Collect form data
+  const data = {
+    branch: document.getElementById('f_branch').value,
+    customerName: document.getElementById('f_customerName').value,
+    content: document.getElementById('f_content').value,
+    amount: document.getElementById('f_amount').value,
+    progress: document.getElementById('f_progress').value,
+    acceptProgress: document.getElementById('f_acceptProgress').value,
+    explorer: document.getElementById('f_explorer').value,
+    supporter: document.getElementById('f_supporter').value,
+    type: document.getElementById('f_type').value,
+    businessNumber: document.getElementById('f_businessNumber').value,
+    orderCode: document.getElementById('f_orderCode').value,
+    remark: document.getElementById('f_remark').value,
+    isClosed: document.getElementById('f_isClosed').value,
+    closeReason: document.getElementById('f_closeReason').value,
+    preSalesSupporter: document.getElementById('f_preSalesSupporter').value,
+    sharePlan: document.getElementById('f_sharePlan').value,
+    contractNumber: document.getElementById('f_contractNumber').value,
+    distributableAmount: document.getElementById('f_distributableAmount').value,
+    distributionDetail: document.getElementById('f_distributionDetail').value,
+    files: JSON.parse(JSON.stringify(entryFiles))
+  };
+
+  // Validation
+  const errors = [];
+  if (!data.branch) errors.push('分局/团队');
+  if (!data.customerName) errors.push('客户名称');
+  if (!data.content) errors.push('商机内容');
+  if (!data.progress) errors.push('商机进度');
+  if (!data.explorer) errors.push('商机挖掘人员');
+  if (!data.type) errors.push('商机类型');
+
+  if ((data.progress === '勘察报价' || data.progress === '施工交付')) {
+    if (!data.preSalesSupporter) errors.push('售前支撑人员');
+    if (!data.sharePlan) errors.push('分成方案');
+  }
+  if (['已受理','已回单','已结算'].includes(data.acceptProgress)) {
+    if (!data.businessNumber) errors.push('业务号码');
+    if (!data.orderCode) errors.push('订单编码');
+  }
+  if (data.acceptProgress === '已结算') {
+    if (!data.contractNumber) errors.push('合同编号');
+    if (!data.distributableAmount) errors.push('可分配金额');
+    if (!data.distributionDetail) errors.push('分配详情');
+  }
+  if (data.isClosed === '是' && !data.closeReason) errors.push('关闭原因');
+  if ((data.acceptProgress === '已回单' || data.acceptProgress === '已结算') && data.progress !== '施工交付') {
+    errors.push('商机进度（受理进度为已回单/已结算时只能为施工交付）');
+  }
+
+  if (errors.length > 0) {
+    showToast('请填写必填项：' + errors.join('、'), 'error');
+    return;
+  }
+
+  // Check permission for progress modification
+  if (oldOpp && oldOpp.progress !== data.progress && user.role === '普通') {
+    showToast('您没有权限修改商机进度', 'error');
+    return;
+  }
+  // Check permission for closing
+  if (oldOpp && oldOpp.isClosed === '否' && data.isClosed === '是' && user.role !== '管理员') {
+    showToast('只有管理员有权限关闭商机', 'error');
+    return;
+  }
+
+  let opps = loadData(STORAGE_KEYS.opportunities);
+  let logs = loadData(STORAGE_KEYS.logs);
+
+  if (id) {
+    // Edit existing
+    const idx = opps.findIndex(o => o.id === id);
+    if (idx >= 0) {
+      // Create logs for changed fields
+      const fields = ['branch','customerName','content','amount','progress','acceptProgress','explorer','supporter',
+        'type','businessNumber','orderCode','remark','isClosed','closeReason','preSalesSupporter','sharePlan',
+        'contractNumber','distributableAmount','distributionDetail'];
+      fields.forEach(f => {
+        if (oldOpp[f] !== data[f]) {
+          logs.push({
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).substr(2,6),
+            opportunityId: id,
+            modifier: user.realName || user.name,
+            fieldName: f,
+            oldValue: oldOpp[f] || '',
+            newValue: data[f] || '',
+            modifyTime: new Date().toISOString()
+          });
+        }
+      });
+      opps[idx] = { ...opps[idx], ...data, updatedAt: new Date().toISOString(), updatedBy: user.realName || user.name };
+    }
+  } else {
+    // New
+    data.id = 'opp_' + Date.now();
+    data.createdAt = new Date().toISOString();
+    data.createdBy = user.realName || user.name;
+    data.updatedAt = data.createdAt;
+    data.updatedBy = user.realName || user.name;
+    opps.push(data);
+  }
+
+  saveData(STORAGE_KEYS.opportunities, opps);
+  saveData(STORAGE_KEYS.logs, logs);
+  showToast(id ? '商机修改成功' : '商机录入成功', 'success');
+  resetForm();
+  switchView('list');
+}
+
+function editOpportunity(id) {
+  const opps = loadData(STORAGE_KEYS.opportunities);
+  const opp = opps.find(o => o.id === id);
+  if (!opp) return;
+
+  document.getElementById('entryTitle').textContent = '编辑商机';
+  document.getElementById('entryId').value = id;
+
+  // Set form values
+  const fields = ['branch','customerName','content','amount','progress','acceptProgress','explorer','supporter',
+    'type','businessNumber','orderCode','remark','isClosed','closeReason','preSalesSupporter','sharePlan',
+    'contractNumber','distributableAmount','distributionDetail'];
+  fields.forEach(f => {
+    const el = document.getElementById('f_' + f);
+    if (el) el.value = opp[f] || '';
+  });
+
+  // Restore files (deep copy to avoid reference pollution)
+  entryFiles = JSON.parse(JSON.stringify(opp.files || { siteImage: [], planQuotation: [], acceptanceMaterial: [], signatureConfirm: [] }));
+  ['siteImage','planQuotation','acceptanceMaterial','signatureConfirm'].forEach(f => renderFileList(f));
+
+  updateDynamicFields();
+  switchView('entry');
+}
+
+// ==================== LIST ====================
+let currentPage = 1;
+const pageSize = 15;
+
+function initFilters() {
+  const fb = document.getElementById('filter_branch');
+  fb.innerHTML = '<option value="">所有</option>' + BRANCHES.map(b => `<option>${b}</option>`).join('');
+}
+
+function getFilteredOpps() {
+  let opps = loadData(STORAGE_KEYS.opportunities);
+
+  const f = {
+    branch: document.getElementById('filter_branch').value,
+    customerName: document.getElementById('filter_customerName').value.trim().toLowerCase(),
+    progress: document.getElementById('filter_progress').value,
+    acceptProgress: document.getElementById('filter_acceptProgress').value,
+    explorer: document.getElementById('filter_explorer').value.trim().toLowerCase(),
+    businessNumber: document.getElementById('filter_businessNumber').value.trim().toLowerCase(),
+    orderCode: document.getElementById('filter_orderCode').value.trim().toLowerCase(),
+    type: document.getElementById('filter_type').value,
+    isClosed: document.getElementById('filter_isClosed').value
+  };
+
+  opps = opps.filter(o => {
+    if (f.branch && o.branch !== f.branch) return false;
+    if (f.customerName && !(o.customerName||'').toLowerCase().includes(f.customerName)) return false;
+    if (f.progress && o.progress !== f.progress) return false;
+    if (f.acceptProgress && o.acceptProgress !== f.acceptProgress) return false;
+    if (f.explorer && !(o.explorer||'').toLowerCase().includes(f.explorer)) return false;
+    if (f.businessNumber && !(o.businessNumber||'').toLowerCase().includes(f.businessNumber)) return false;
+    if (f.orderCode && !(o.orderCode||'').toLowerCase().includes(f.orderCode)) return false;
+    if (f.type && o.type !== f.type) return false;
+    if (f.isClosed === '否' && o.isClosed === '是') return false;
+    if (f.isClosed === '是' && o.isClosed === '否') return false;
+    return true;
+  });
+
+  // Sort by updatedAt desc
+  opps.sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  return opps;
+}
+
+function renderList() {
+  const opps = getFilteredOpps();
+  const total = opps.length;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * pageSize;
+  const pageData = opps.slice(start, start + pageSize);
+
+  const user = getCurrentUser();
+  const body = document.getElementById('listBody');
+
+  if (pageData.length === 0) {
+    body.innerHTML = '<tr><td colspan="16" class="empty">暂无商机数据</td></tr>';
+  } else {
+    body.innerHTML = pageData.map(o => {
+      const files = o.files || {};
+      const allFiles = [].concat(files.siteImage||[], files.planQuotation||[], files.acceptanceMaterial||[], files.signatureConfirm||[]);
+      const fileNames = allFiles.map(f => f.name).join(', ') || '-';
+      const amount = parseFloat(o.amount) || 0;
+      const progressTag = o.progress === '商机获取' ? 'tag-blue' : o.progress === '勘察报价' ? 'tag-orange' : 'tag-green';
+      const acceptTag = !o.acceptProgress ? 'tag-gray' : o.acceptProgress === '已结算' ? 'tag-green' : o.acceptProgress === '已回单' ? 'tag-blue' : 'tag-orange';
+      return `<tr>
+        <td class="checkbox-cell"><input type="checkbox" class="row-check" value="${o.id}"></td>
+        <td><div class="row-actions">
+          <button class="action-btn edit" onclick="editOpportunity('${o.id}')">编辑</button>
+          ${user && user.role === '管理员' ? `<button class="action-btn del" onclick="deleteOpportunity('${o.id}')">删除</button>` : ''}
+          <button class="action-btn log" onclick="showLog('${o.id}')">日志</button>
+        </div></td>
+        <td>${o.branch||''}</td>
+        <td>${o.customerName||''}</td>
+        <td>${o.content||''}</td>
+        <td>${o.orderCode||o.businessNumber||'-'}</td>
+        <td>${(amount/10000).toFixed(2)}</td>
+        <td><span class="tag ${progressTag}">${o.progress||''}</span></td>
+        <td><span class="tag ${acceptTag}">${o.acceptProgress||'空'}</span></td>
+        <td>${o.explorer||''}</td>
+        <td>${o.supporter||''}</td>
+        <td>${o.businessNumber||''}</td>
+        <td>${o.type||''}</td>
+        <td style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fileNames}</td>
+        <td>${o.isClosed==='是'?'<span class="tag tag-red">是</span>':'<span class="tag tag-gray">否</span>'}</td>
+        <td style="font-size:11px">${o.updatedAt ? new Date(o.updatedAt).toLocaleString('zh-CN') : ''}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Pagination
+  const pag = document.getElementById('pagination');
+  let pagHtml = `<button ${currentPage<=1?'disabled':''} onclick="goPage(${currentPage-1})">上一页</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+      pagHtml += `<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    } else if (Math.abs(i - currentPage) === 3) {
+      pagHtml += `<span class="info">...</span>`;
+    }
+  }
+  pagHtml += `<button ${currentPage>=totalPages?'disabled':''} onclick="goPage(${currentPage+1})">下一页</button>`;
+  pagHtml += `<span class="info">共 ${total} 条</span>`;
+  pag.innerHTML = pagHtml;
+}
+
+function goPage(p) { currentPage = p; renderList(); }
+
+function toggleCheckAll(el) {
+  document.querySelectorAll('.row-check').forEach(c => c.checked = el.checked);
+}
+
+function resetFilters() {
+  ['filter_branch','filter_progress','filter_acceptProgress','filter_type'].forEach(id => document.getElementById(id).value = '');
+  ['filter_customerName','filter_explorer','filter_businessNumber','filter_orderCode'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('filter_isClosed').value = '否';
+  currentPage = 1;
+  renderList();
+}
+
+function deleteOpportunity(id) {
+  if (!confirm('确认删除此商机？删除后不可恢复。')) return;
+  let opps = loadData(STORAGE_KEYS.opportunities);
+  opps = opps.filter(o => o.id !== id);
+  saveData(STORAGE_KEYS.opportunities, opps);
+  showToast('删除成功', 'success');
+  renderList();
+}
+
+function showLog(id) {
+  const logs = loadData(STORAGE_KEYS.logs).filter(l => l.opportunityId === id);
+  const opps = loadData(STORAGE_KEYS.opportunities);
+  const opp = opps.find(o => o.id === id);
+  const body = document.getElementById('logBody');
+  if (logs.length === 0) {
+    body.innerHTML = '<div class="empty">暂无修改日志</div>';
+  } else {
+    body.innerHTML = `
+      <div style="margin-bottom:12px;padding:10px;background:#f9fafb;border-radius:6px">
+        <strong>商机：</strong>${opp ? opp.customerName : ''} - ${opp ? opp.content : ''}
+      </div>
+      <table class="log-table">
+        <thead><tr><th>修改人</th><th>修改字段</th><th>旧值</th><th>新值</th><th>修改时间</th></tr></thead>
+        <tbody>
+          ${logs.sort((a,b) => new Date(b.modifyTime) - new Date(a.modifyTime)).map(l => `
+            <tr>
+              <td>${l.modifier}</td>
+              <td class="field-name">${l.fieldName}</td>
+              <td class="old-val">${l.oldValue || '(空)'}</td>
+              <td class="new-val">${l.newValue || '(空)'}</td>
+              <td style="font-size:11px">${new Date(l.modifyTime).toLocaleString('zh-CN')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+  showModal('logModal');
+}
+
+function exportOpportunities() {
+  const opps = getFilteredOpps();
+  if (opps.length === 0) { showToast('暂无数据可导出', 'error'); return; }
+
+  const headers = ['归属分局','客户名称','商机内容','商机金额(元)','商机进度','成单进度','商机负责人','商机支撑人员','商机类型','业务号码','订单编码','是否关闭','最后更新时间'];
+  const rows = opps.map(o => [
+    o.branch||'', o.customerName||'', o.content||'', o.amount||'', o.progress||'', o.acceptProgress||'',
+    o.explorer||'', o.supporter||'', o.type||'', o.businessNumber||'', o.orderCode||'', o.isClosed||'',
+    o.updatedAt ? new Date(o.updatedAt).toLocaleString('zh-CN') : ''
+  ]);
+
+  const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `商机清单_${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  showToast(`已导出 ${opps.length} 条记录`, 'success');
+}
+
+// ==================== PERMISSIONS ====================
+function renderUsers() {
+  const users = loadData(STORAGE_KEYS.users);
+  const user = getCurrentUser();
+  const body = document.getElementById('userList');
+  body.innerHTML = users.map(u => {
+    const roleClass = u.role === '管理员' ? 'role-admin' : u.role === 'CTO' ? 'role-cto' : 'role-normal';
+    let actions = '';
+    if (user && user.role === '管理员') {
+      if (u.role !== '管理员') {
+        actions = `<button class="btn btn-sm btn-outline" onclick="setUserRole('${u.id}','CTO')">设为CTO</button>
+                  <button class="btn btn-sm btn-outline" onclick="setUserRole('${u.id}','管理员')">设为管理员</button>
+                  <button class="btn btn-sm btn-outline" onclick="editUserName('${u.id}')">改实名</button>
+                  <button class="btn btn-sm btn-red" onclick="deleteUser('${u.id}')">删除</button>`;
+      } else {
+        actions = `<button class="btn btn-sm btn-outline" onclick="editUserName('${u.id}')">改实名</button>`;
+      }
+    }
+    return `<div class="user-card">
+      <div class="left">
+        <div class="avatar">${(u.realName||u.name||'?').charAt(0)}</div>
+        <div class="info">
+          <div class="name">${u.realName||u.name} <span class="topbar-role ${roleClass}" style="margin-left:6px">${u.role}</span></div>
+          <div class="meta">${u.phone||'微信登录'} · 加入时间 ${u.joinTime ? new Date(u.joinTime).toLocaleDateString('zh-CN') : '-'}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">${actions}</div>
+    </div>`;
+  }).join('') || '<div class="empty">暂无人员</div>';
+}
+
+function showAddUserModal() {
+  document.getElementById('newUserName').value = '';
+  document.getElementById('newUserPhone').value = '';
+  document.getElementById('newUserRole').value = '普通';
+  document.getElementById('newUserRealName').value = '';
+  showModal('userModal');
+}
+
+function addUser() {
+  const name = document.getElementById('newUserName').value.trim();
+  const phone = document.getElementById('newUserPhone').value.trim();
+  const role = document.getElementById('newUserRole').value;
+  const realName = document.getElementById('newUserRealName').value.trim();
+  if (!name || !phone || !realName) { showToast('请填写完整信息', 'error'); return; }
+  if (phone.length !== 11) { showToast('手机号格式不正确', 'error'); return; }
+  let users = loadData(STORAGE_KEYS.users);
+  if (users.find(u => u.phone === phone)) { showToast('该手机号已存在', 'error'); return; }
+  users.push({
+    id: 'u_' + Date.now(), name, phone, role, realName,
+    wechatId: '', joinTime: new Date().toISOString()
+  });
+  saveData(STORAGE_KEYS.users, users);
+  closeModal('userModal');
+  renderUsers();
+  showToast('人员添加成功', 'success');
+}
+
+function setUserRole(id, role) {
+  let users = loadData(STORAGE_KEYS.users);
+  const u = users.find(x => x.id === id);
+  if (u) { u.role = role; saveData(STORAGE_KEYS.users, users); renderUsers(); showToast('角色已更新', 'success'); }
+}
+
+function editUserName(id) {
+  const name = prompt('请输入新的实名：');
+  if (name === null) return;
+  if (!name.trim()) { showToast('实名不能为空', 'error'); return; }
+  let users = loadData(STORAGE_KEYS.users);
+  const u = users.find(x => x.id === id);
+  if (u) { u.realName = name.trim(); saveData(STORAGE_KEYS.users, users); renderUsers(); showToast('实名已更新', 'success'); }
+}
+
+function deleteUser(id) {
+  if (!confirm('确认删除此人员？')) return;
+  let users = loadData(STORAGE_KEYS.users);
+  users = users.filter(u => u.id !== id);
+  saveData(STORAGE_KEYS.users, users);
+  renderUsers();
+  showToast('人员已删除', 'success');
+}
+
+// ==================== TARGETS ====================
+function renderTargets() {
+  const targets = loadData(STORAGE_KEYS.targets);
+  const body = document.getElementById('targetBody');
+  body.innerHTML = targets.map(t => `
+    <tr>
+      <td><strong>${t.branch}</strong></td>
+      <td>¥${parseFloat(t.monthlyTarget).toFixed(2)}</td>
+      <td>¥${parseFloat(t.quarterlyTarget).toFixed(2)}</td>
+      <td>${t.quarterStart}月 - ${t.quarterEnd}月</td>
+      <td><button class="btn btn-sm btn-red" onclick="deleteTarget('${t.id}')">删除</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="empty">暂无考核目标</td></tr>';
+}
+
+function saveTarget() {
+  const user = getCurrentUser();
+  if (!user || user.role !== '管理员') { showToast('只有管理员可以设置考核目标', 'error'); return; }
+  const branch = document.getElementById('target_branch').value;
+  const monthly = document.getElementById('target_monthly').value;
+  const quarterly = document.getElementById('target_quarterly').value;
+  const qs = document.getElementById('target_quarterStart').value;
+  const qe = document.getElementById('target_quarterEnd').value;
+  if (!branch || !monthly || !quarterly || !qs || !qe) { showToast('请填写完整', 'error'); return; }
+  let targets = loadData(STORAGE_KEYS.targets);
+  const existing = targets.find(t => t.branch === branch && parseInt(t.quarterStart) === parseInt(qs) && parseInt(t.quarterEnd) === parseInt(qe));
+  if (existing) {
+    existing.monthlyTarget = monthly;
+    existing.quarterlyTarget = quarterly;
+  } else {
+    targets.push({ id: 't_' + Date.now(), branch, monthlyTarget: monthly, quarterlyTarget: quarterly, quarterStart: qs, quarterEnd: qe });
+  }
+  saveData(STORAGE_KEYS.targets, targets);
+  renderTargets();
+  renderDashboard();
+  showToast('考核目标已保存', 'success');
+}
+
+function deleteTarget(id) {
+  if (!confirm('确认删除此考核目标？')) return;
+  let targets = loadData(STORAGE_KEYS.targets);
+  targets = targets.filter(t => t.id !== id);
+  saveData(STORAGE_KEYS.targets, targets);
+  renderTargets();
+  renderDashboard();
+  showToast('已删除', 'success');
+}
+
+// ==================== SPACE ====================
+function renderSpace() {
+  const opps = loadData(STORAGE_KEYS.opportunities);
+  const logs = loadData(STORAGE_KEYS.logs);
+  const users = loadData(STORAGE_KEYS.users);
+  const targets = loadData(STORAGE_KEYS.targets);
+
+  // Calculate sizes (approximate)
+  const dbSize = (JSON.stringify({opps,logs,users,targets}).length / 1024 / 1024).toFixed(2);
+  let imageCount = 0, imageSize = 0, fileCount = 0, fileSize = 0;
+  opps.forEach(o => {
+    const files = o.files || {};
+    Object.values(files).forEach(arr => {
+      arr.forEach(f => {
+        fileCount++;
+        fileSize += f.size || 0;
+        if (f.type && f.type.startsWith('image/')) { imageCount++; imageSize += f.size || 0; }
+      });
+    });
+  });
+
+  const totalSpace = 500; // MB simulated
+  const usedMB = (fileSize / 1024 / 1024).toFixed(2);
+  const remainMB = (totalSpace - parseFloat(usedMB)).toFixed(2);
+  const usedPct = (parseFloat(usedMB) / totalSpace * 100).toFixed(1);
+
+  document.getElementById('spaceContent').innerHTML = `
+    <div class="space-item">
+      <div class="icon" style="background:#dbeafe;color:#1e40af">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </div>
+      <div class="info">
+        <div class="name">数据库占用空间</div>
+        <div class="desc">商机、日志、用户、考核目标等结构化数据</div>
+      </div>
+      <div class="stat"><span class="num">${dbSize}</span><span class="unit"> MB</span></div>
+    </div>
+    <div class="space-item">
+      <div class="icon" style="background:#d1fae5;color:#065f46">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      </div>
+      <div class="info">
+        <div class="name">图片资源</div>
+        <div class="desc">现场图片、签名确认等图片文件</div>
+      </div>
+      <div class="stat"><span class="num">${imageCount}</span><span class="unit"> 张 / ${(imageSize/1024/1024).toFixed(2)} MB</span></div>
+    </div>
+    <div class="space-item">
+      <div class="icon" style="background:#fed7aa;color:#9a3412">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      </div>
+      <div class="info">
+        <div class="name">文件资源</div>
+        <div class="desc">方案报价、竣工验收材料等文档</div>
+      </div>
+      <div class="stat"><span class="num">${fileCount}</span><span class="unit"> 个 / ${(fileSize/1024/1024).toFixed(2)} MB</span></div>
+    </div>
+    <div class="space-item">
+      <div class="icon" style="background:#f3f4f6;color:#4b5563">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </div>
+      <div class="info">
+        <div class="name">剩余空间</div>
+        <div class="desc">总空间 ${totalSpace} MB，已用 ${usedPct}%</div>
+        <div class="space-bar"><div class="fill" style="width:${usedPct}%;background:${parseFloat(usedPct)>80?'#dc2626':parseFloat(usedPct)>50?'#ea580c':'#059669'}"></div></div>
+      </div>
+      <div class="stat"><span class="num">${remainMB}</span><span class="unit"> MB 可用</span></div>
+    </div>
+    <div style="margin-top:20px;padding:14px;background:#f9fafb;border-radius:6px;font-size:13px;color:var(--text-l)">
+      <strong>数据统计：</strong>商机 ${opps.length} 条 · 日志 ${logs.length} 条 · 用户 ${users.length} 人 · 考核目标 ${targets.length} 条
+    </div>
+  `;
+}
+
+// ==================== MODAL ====================
+function showModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ==================== TOAST ====================
+let toastTimer = null;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (type || 'info') + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ==================== START ====================
+initApp();
+</script>
+</body>
+</html>
