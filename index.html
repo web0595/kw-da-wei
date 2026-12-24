@@ -864,24 +864,23 @@ function setCurrentUser(user) {
 }
 
 // ==================== INIT ====================
+let dataReady = false;
 function promoteFirstUser() {
   let users = loadData(STORAGE_KEYS.users);
   const cur = getCurrentUser();
-  if (cur && users.length > 0) {
-    // First registered user always becomes admin
-    const firstUser = users[0];
-    if (firstUser.id === cur.id && firstUser.role !== '管理员') {
-      firstUser.role = '管理员';
-      saveData(STORAGE_KEYS.users, users);
-      cur.role = '管理员';
-      setCurrentUser(cur);
-    }
+  // Only promote when exactly 1 user exists and it's the current user
+  if (cur && users.length === 1 && users[0].id === cur.id && users[0].role !== '管理员') {
+    users[0].role = '管理员';
+    saveData(STORAGE_KEYS.users, users);
+    cur.role = '管理员';
+    setCurrentUser(cur);
   }
 }
 
 async function initApp() {
   var ok = await fetchData();
   if (ok) showSyncStatus('saved');
+  dataReady = true;
   promoteFirstUser();
   // Validate current user still exists in shared data; clear if stale
   const user = getCurrentUser();
@@ -903,6 +902,22 @@ async function initApp() {
   // Init target branch dropdown
   const targetBranch = document.getElementById('target_branch');
   targetBranch.innerHTML = '<option value="">请选择</option>' + BRANCHES.map(b=>`<option>${b}</option>`).join('');
+  // Auto-refresh every 30 seconds to sync shared data
+  setInterval(async function() {
+    if (!getCurrentUser()) return;
+    await fetchData();
+    promoteFirstUser();
+    // Re-render current view
+    const activeView = document.querySelector('.view.active');
+    if (activeView) {
+      const viewId = activeView.id.replace('view-', '');
+      if (viewId === 'dashboard') renderDashboard();
+      if (viewId === 'list') renderList();
+      if (viewId === 'permissions') { renderUsers(); renderTargets(); }
+      if (viewId === 'space') renderSpace();
+    }
+    showSyncStatus('saved');
+  }, 30000);
 }
 
 function showApp(user) {
@@ -934,7 +949,9 @@ function showApp(user) {
 }
 
 // ==================== LOGIN ====================
-function loginWeChat() {
+async function loginWeChat() {
+  // Wait for data to be ready
+  if (!dataReady) { await fetchData(); dataReady = true; }
   // Simulate WeChat login - use stable simulated openID so same WeChat user maps to same account
   let users = loadData(STORAGE_KEYS.users);
   const wxId = 'wx_openid_default';
@@ -1000,7 +1017,8 @@ function sendSMS() {
   showToast('验证码已发送（模拟：123456）', 'info');
 }
 
-function loginSMS() {
+async function loginSMS() {
+  if (!dataReady) { await fetchData(); dataReady = true; }
   const phone = document.getElementById('smsPhone').value.trim();
   const code = document.getElementById('smsCode').value.trim();
   if (!phone || phone.length !== 11) { showToast('请输入正确的手机号', 'error'); return; }
