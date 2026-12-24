@@ -843,12 +843,20 @@ async function initApp() {
   var ok = await fetchData();
   if (ok) showSyncStatus('saved');
   promoteFirstUser();
+  // Validate current user still exists in shared data; clear if stale
   const user = getCurrentUser();
-  if (!user) {
+  if (user) {
+    const users = loadData(STORAGE_KEYS.users);
+    if (!users.find(u => u.id === user.id)) {
+      localStorage.removeItem(STORAGE_KEYS.currentUser);
+    }
+  }
+  const validUser = getCurrentUser();
+  if (!validUser) {
     document.getElementById('loginView').style.display = 'flex';
     document.getElementById('appView').style.display = 'none';
   } else {
-    showApp(user);
+    showApp(validUser);
   }
   // Init filter dropdowns
   initFilters();
