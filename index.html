@@ -736,7 +736,7 @@ tr:hover td{background:#f9fafb}
 <div class="toast" id="toast"></div>
 
 <script>
-// ==================== DATA LAYER (GitHub Shared) ====================
+// ==================== DATA LAYER (GitHub Shared + localStorage fallback) ====================
 const STORAGE_KEYS = {
   users: 'kw_users',
   opportunities: 'kw_opportunities',
@@ -754,54 +754,87 @@ const TYPE_OPTIONS = ['布线类','监控类','无线类','代维类'];
 let sharedData = {};
 let dataSha = null;
 let syncTimer = null;
-let dataReady = false;
+let isSyncing = false;
 const _t = ['ghp_','CIucQ3PLERQlsHh','CRfmAFKHOIJ','MjuA4DL39p'];
 const GH_TOKEN = _t.join('');
 const GH_REPO = 'web0595/kw-da-wei';
 const GH_PATH = 'data.json';
+const GH_API = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH;
+const CACHE_KEY = 'kw_shared_cache';
+
+function ensureKeys() {
+  Object.values(STORAGE_KEYS).forEach(function(k) {
+    if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
+  });
+}
 
 async function fetchData() {
   try {
-    const resp = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH);
+    const resp = await fetch(GH_API);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const result = await resp.json();
     dataSha = result.sha;
     sharedData = JSON.parse(decodeURIComponent(escape(atob(result.content))));
-    // Ensure all keys exist
-    Object.values(STORAGE_KEYS).forEach(function(k) {
-      if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
-    });
-    dataReady = true;
+    ensureKeys();
+    // Cache to localStorage as fallback
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
     return true;
   } catch(e) {
-    console.error('Failed to fetch data:', e);
-    // Fallback: initialize empty
-    Object.values(STORAGE_KEYS).forEach(function(k) {
-      if (!(k in sharedData)) sharedData[k] = (k === STORAGE_KEYS.settings) ? {} : [];
-    });
-    dataReady = true;
+    console.error('fetchData failed, using localStorage cache:', e);
+    // Fallback: load from localStorage cache
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        sharedData = JSON.parse(cached);
+        ensureKeys();
+        return false;
+      }
+    } catch(e2) {}
+    // No cache either, start empty
+    sharedData = {};
+    ensureKeys();
     return false;
   }
 }
 
 async function pushData() {
-  if (!dataSha) return;
+  if (isSyncing) return; // Prevent concurrent writes
+  isSyncing = true;
   try {
-    var content = btoa(unescape(encodeURIComponent(JSON.stringify(sharedData))));
-    var resp = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_PATH, {
-      method: 'PUT',
-      headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'sync data', content: content, sha: dataSha })
-    });
-    if (resp.ok) {
+    // Retry up to 3 times on sha mismatch (409 conflict)
+    for (var attempt = 0; attempt < 3; attempt++) {
+      // Re-fetch to get latest sha
+      var resp = await fetch(GH_API);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
       var result = await resp.json();
-      dataSha = result.content.sha;
-      showSyncStatus('saved');
-    } else {
-      showSyncStatus('error');
+      dataSha = result.sha;
+      // Merge: use our sharedData as the source of truth
+      var content = btoa(unescape(encodeURIComponent(JSON.stringify(sharedData))));
+      var putResp = await fetch(GH_API, {
+        method: 'PUT',
+        headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'sync data', content: content, sha: dataSha })
+      });
+      if (putResp.ok) {
+        var putResult = await putResp.json();
+        dataSha = putResult.content.sha;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
+        showSyncStatus('saved');
+        return;
+      }
+      // 409 conflict → retry with fresh sha
+      if (putResp.status === 409 && attempt < 2) {
+        await new Promise(function(r) { setTimeout(r, 500); });
+        continue;
+      }
+      throw new Error('Push failed: ' + putResp.status);
     }
-  } catch(e) {
     showSyncStatus('error');
+  } catch(e) {
+    console.error('pushData failed:', e);
+    showSyncStatus('error');
+  } finally {
+    isSyncing = false;
   }
 }
 
@@ -812,7 +845,6 @@ function loadData(key) {
 }
 function saveData(key, val) {
   sharedData[key] = val;
-  // Debounced sync to GitHub
   clearTimeout(syncTimer);
   showSyncStatus('syncing');
   syncTimer = setTimeout(pushData, 1500);
@@ -828,11 +860,13 @@ function setCurrentUser(user) {
 // ==================== INIT ====================
 function promoteFirstUser() {
   let users = loadData(STORAGE_KEYS.users);
-  if (users.length === 1 && users[0].role === '普通') {
-    users[0].role = '管理员';
-    saveData(STORAGE_KEYS.users, users);
-    const cur = getCurrentUser();
-    if (cur && cur.id === users[0].id) {
+  const cur = getCurrentUser();
+  if (cur && users.length > 0) {
+    // First registered user always becomes admin
+    const firstUser = users[0];
+    if (firstUser.id === cur.id && firstUser.role !== '管理员') {
+      firstUser.role = '管理员';
+      saveData(STORAGE_KEYS.users, users);
       cur.role = '管理员';
       setCurrentUser(cur);
     }
@@ -866,6 +900,10 @@ async function initApp() {
 }
 
 function showApp(user) {
+  promoteFirstUser();
+  // Refresh user after promotion
+  const refreshed = getCurrentUser();
+  if (refreshed) user = refreshed;
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appView').style.display = 'block';
   document.getElementById('userName').textContent = user.realName || user.name;
