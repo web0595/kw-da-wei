@@ -845,7 +845,8 @@ function promoteChenJinFa() {
 }
 
 async function initApp() {
-  await fetchData();
+  var ok = await fetchData();
+  if (ok) showSyncStatus('saved');
   promoteChenJinFa();
   const user = getCurrentUser();
   if (!user) {
