@@ -755,6 +755,7 @@ let sharedData = {};
 let dataSha = null;
 let syncTimer = null;
 let isSyncing = false;
+let needsPush = false;
 const _t = ['ghp_','CIucQ3PLERQlsHh','CRfmAFKHOIJ','MjuA4DL39p'];
 const GH_TOKEN = _t.join('');
 const GH_REPO = 'web0595/kw-da-wei';
@@ -798,7 +799,7 @@ async function fetchData() {
 }
 
 async function pushData() {
-  if (isSyncing) return;
+  if (isSyncing) { needsPush = true; return; }
   isSyncing = true;
   try {
     for (var attempt = 0; attempt < 5; attempt++) {
@@ -818,6 +819,8 @@ async function pushData() {
           dataSha = putResult.content.sha;
           try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
           showSyncStatus('saved');
+          // If data changed during sync, push again
+          if (needsPush) { needsPush = false; await pushData(); }
           return;
         }
         if (putResp.status === 409) {
@@ -836,6 +839,8 @@ async function pushData() {
     showSyncStatus('error');
   } finally {
     isSyncing = false;
+    // If data changed during sync failure, push again
+    if (needsPush) { needsPush = false; pushData(); }
   }
 }
 
@@ -851,6 +856,8 @@ function loadData(key) {
 }
 function saveData(key, val) {
   sharedData[key] = val;
+  // Immediately persist to localStorage so data survives page reload
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(sharedData)); } catch(e) {}
   clearTimeout(syncTimer);
   showSyncStatus('syncing');
   syncTimer = setTimeout(pushData, 1500);
